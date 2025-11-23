@@ -1,0 +1,8 @@
+{
+  "name": "Copy of ChefLens - Smart Fridge Assistant",
+  "description": "Snap a photo of your fridge to get AI-powered recipe suggestions, diet filtering, and step-by-step cooking guidance.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

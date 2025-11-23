@@ -1,0 +1,251 @@
+<div class="flex h-full w-full bg-slate-50">
+  <!-- Sidebar -->
+  <aside class="w-72 bg-white border-r border-slate-200 flex flex-col hidden md:flex z-10 shadow-sm">
+    <div class="p-6 border-b border-slate-100">
+      <h1 class="flex items-center gap-2 text-2xl font-bold text-slate-800 tracking-tight">
+        <span class="material-icons-round text-emerald-600 text-3xl">kitchen</span>
+        ChefLens
+      </h1>
+      <p class="text-slate-400 text-xs mt-1">AI Culinary Assistant</p>
+    </div>
+
+    <div class="p-6 overflow-y-auto flex-1">
+      <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Dietary Filters</h3>
+      <div class="space-y-2">
+        @for (filter of filters; track filter) {
+          <button 
+            (click)="toggleFilter(filter)"
+            [class.bg-emerald-50]="store.selectedDiet() === filter"
+            [class.text-emerald-700]="store.selectedDiet() === filter"
+            [class.border-emerald-200]="store.selectedDiet() === filter"
+            class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition-colors flex items-center justify-between">
+            {{ filter }}
+            @if (store.selectedDiet() === filter) {
+              <span class="material-icons-round text-lg">check</span>
+            }
+          </button>
+        }
+        @if (store.selectedDiet()) {
+          <button (click)="toggleFilter(null)" class="w-full text-center text-xs text-slate-400 hover:text-slate-600 py-2 mt-2">
+            Clear Filters
+          </button>
+        }
+      </div>
+
+      <div class="mt-10">
+        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Shopping List</h3>
+        @if (store.shoppingList().length === 0) {
+          <div class="text-center py-6 border border-dashed border-slate-200 rounded-lg bg-slate-50">
+             <span class="material-icons-round text-slate-300 text-3xl mb-2">shopping_basket</span>
+             <p class="text-xs text-slate-400">No items yet</p>
+          </div>
+        } @else {
+          <ul class="space-y-2">
+            @for (item of store.shoppingList(); track item) {
+              <li class="flex items-center justify-between group p-2 bg-slate-50 rounded border border-slate-100">
+                <span class="text-sm text-slate-700">{{ item }}</span>
+                <button (click)="store.removeFromShoppingList(item)" class="text-slate-300 hover:text-red-400 transition-colors">
+                  <span class="material-icons-round text-base">delete</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col relative overflow-hidden">
+    <!-- Mobile Header -->
+    <header class="md:hidden h-16 bg-white border-b border-slate-200 flex items-center px-4 justify-between z-20">
+       <h1 class="flex items-center gap-2 text-xl font-bold text-slate-800">
+        <span class="material-icons-round text-emerald-600">kitchen</span>
+        ChefLens
+      </h1>
+      <button (click)="mobileMenuOpen.set(!mobileMenuOpen())" class="p-2 text-slate-600">
+        <span class="material-icons-round">menu</span>
+      </button>
+    </header>
+
+    <!-- Mobile Menu Overlay -->
+    @if (mobileMenuOpen()) {
+      <div class="absolute inset-0 bg-slate-900/50 z-30 md:hidden" (click)="mobileMenuOpen.set(false)">
+        <div class="absolute right-0 top-0 bottom-0 w-64 bg-white p-6 shadow-xl" (click)="$event.stopPropagation()">
+          <div class="flex justify-between items-center mb-6">
+            <h3 class="font-bold text-slate-800">Filters & List</h3>
+            <button (click)="mobileMenuOpen.set(false)"><span class="material-icons-round">close</span></button>
+          </div>
+          
+          <div class="space-y-2 mb-8">
+             @for (filter of filters; track filter) {
+              <button 
+                (click)="toggleFilter(filter); mobileMenuOpen.set(false)"
+                [class.bg-emerald-50]="store.selectedDiet() === filter"
+                class="w-full text-left px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 border border-slate-100">
+                {{ filter }}
+              </button>
+            }
+          </div>
+          
+           <h3 class="font-bold text-slate-800 mb-4">Shopping List</h3>
+           <ul>
+             @for (item of store.shoppingList(); track item) {
+               <li class="flex justify-between text-sm py-2 border-b border-slate-100">
+                 {{ item }} 
+                 <button (click)="store.removeFromShoppingList(item)" class="text-red-400"><span class="material-icons-round text-sm">close</span></button>
+               </li>
+             }
+           </ul>
+        </div>
+      </div>
+    }
+
+    <!-- Scrollable Area -->
+    <div class="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-8 relative">
+      
+      <!-- Empty State / Hero -->
+      @if (store.recipes().length === 0 && !loading()) {
+        <div class="h-full flex flex-col items-center justify-center text-center max-w-lg mx-auto animate-fade-up">
+          <div class="w-32 h-32 bg-emerald-100 rounded-full flex items-center justify-center mb-8 relative group cursor-pointer hover:scale-105 transition-transform" (click)="fileInput.click()">
+            <span class="material-icons-round text-6xl text-emerald-600">add_a_photo</span>
+            <div class="absolute inset-0 border-2 border-emerald-600 border-dashed rounded-full animate-spin-slow opacity-0 group-hover:opacity-100"></div>
+          </div>
+          <h2 class="text-3xl font-bold text-slate-800 mb-3">What's in your fridge?</h2>
+          <p class="text-slate-500 mb-8 leading-relaxed">
+            Snap a photo of your ingredients and let ChefLens invent your next meal. 
+            We'll consider calories, prep time, and your dietary needs.
+          </p>
+          
+          <button (click)="fileInput.click()" class="px-8 py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold shadow-lg shadow-emerald-200 hover:shadow-emerald-300 transition-all flex items-center gap-2 text-lg">
+            <span class="material-icons-round">camera_alt</span>
+            Analyze Fridge
+          </button>
+          <input #fileInput type="file" accept="image/*" capture="environment" class="hidden" (change)="handleImageUpload($event)">
+        </div>
+      }
+
+      <!-- Loading State -->
+      @if (loading()) {
+        <div class="h-full flex flex-col items-center justify-center text-center animate-fade-in">
+          <div class="relative w-24 h-24 mb-8">
+            <div class="absolute inset-0 border-4 border-slate-200 rounded-full"></div>
+            <div class="absolute inset-0 border-4 border-emerald-500 rounded-full border-t-transparent animate-spin"></div>
+            <span class="material-icons-round absolute inset-0 m-auto text-3xl text-slate-400 w-fit h-fit">smart_toy</span>
+          </div>
+          <h3 class="text-xl font-bold text-slate-800 mb-2">{{ loadingMessage() }}</h3>
+          <p class="text-slate-400 text-sm">This might take a few seconds...</p>
+        </div>
+      }
+
+      <!-- Results Grid -->
+      @if (store.recipes().length > 0 && !loading()) {
+        <div class="max-w-6xl mx-auto">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-800">Suggested Recipes</h2>
+              <p class="text-slate-500 text-sm">Based on your ingredients</p>
+            </div>
+            <button (click)="reset()" class="px-4 py-2 text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 text-sm font-medium flex items-center gap-2">
+              <span class="material-icons-round">refresh</span>
+              Scan Again
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            @for (recipe of store.filteredRecipes(); track recipe.title) {
+              <app-recipe-card [recipe]="recipe" (onSelect)="startCooking($event)" />
+            }
+            @if (store.filteredRecipes().length === 0) {
+               <div class="col-span-full text-center py-12 bg-white rounded-xl border border-dashed border-slate-200">
+                 <p class="text-slate-400">No recipes match the selected filter.</p>
+                 <button (click)="toggleFilter(null)" class="text-emerald-600 font-medium mt-2 hover:underline">Clear Filters</button>
+               </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </main>
+
+  <!-- Recipe Detail / Missing Ingredients Modal -->
+  @if (selectedRecipe() && !cookingMode()) {
+    <div class="fixed inset-0 bg-slate-900/50 z-40 flex items-center justify-center p-4" (click)="closeDetail()">
+      <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col" (click)="$event.stopPropagation()">
+        
+        <div class="p-6 border-b border-slate-100 flex justify-between items-start">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">{{ selectedRecipe()!.title }}</h2>
+            <div class="flex gap-3 mt-2 text-sm text-slate-500">
+               <span class="flex items-center"><span class="material-icons-round text-sm mr-1">timer</span> {{ selectedRecipe()!.prepTime }}</span>
+               <span class="flex items-center"><span class="material-icons-round text-sm mr-1">speed</span> {{ selectedRecipe()!.difficulty }}</span>
+            </div>
+          </div>
+          <button (click)="closeDetail()" class="text-slate-400 hover:text-slate-600 p-1"><span class="material-icons-round text-2xl">close</span></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6">
+          <p class="text-slate-600 mb-6 leading-relaxed">{{ selectedRecipe()!.description }}</p>
+          
+          <div class="grid md:grid-cols-2 gap-8">
+            <div>
+              <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <span class="material-icons-round text-emerald-500">check_circle</span>
+                You Have
+              </h3>
+              <ul class="space-y-1">
+                @for (ing of selectedRecipe()!.foundIngredients; track ing) {
+                  <li class="text-sm text-slate-600 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                    {{ ing }}
+                  </li>
+                }
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <span class="material-icons-round text-amber-500">shopping_cart</span>
+                Missing Items
+              </h3>
+              @if (selectedRecipe()!.missingIngredients.length === 0) {
+                <p class="text-sm text-slate-500 italic">You have everything!</p>
+              }
+              <ul class="space-y-2">
+                @for (ing of selectedRecipe()!.missingIngredients; track ing) {
+                  <li class="flex items-center justify-between bg-amber-50 p-2 rounded border border-amber-100">
+                    <span class="text-sm text-slate-700 font-medium">{{ ing }}</span>
+                    <button (click)="addToShoppingList(ing)" 
+                            class="text-amber-600 hover:text-amber-800 text-xs font-bold uppercase tracking-wider flex items-center">
+                      <span class="material-icons-round text-sm mr-1">add</span> Add
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
+          <button (click)="closeDetail()" class="px-5 py-2.5 text-slate-600 font-medium hover:bg-white rounded-lg transition-colors">Cancel</button>
+          <button (click)="enterCookingMode()" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-lg shadow-emerald-100 flex items-center gap-2">
+            <span class="material-icons-round">play_arrow</span>
+            Start Cooking
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Full Screen Cooking Mode -->
+  @if (cookingMode()) {
+    <app-cooking-mode [recipe]="selectedRecipe()!" (close)="cookingMode.set(false)" />
+  }
+</div>
+
+<style>
+  .animate-spin-slow { animation: spin 8s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .animate-fade-up { animation: fadeUp 0.6s ease-out; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+</style>
